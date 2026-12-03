@@ -16,7 +16,10 @@ export DEBIAN_FRONTEND=noninteractive
 # The VM user has no password; aidevops uses `sudo -n` (tool updates) and one sudo step (source-access broker).
 sudoers_tmp="$(mktemp)"
 # verifypw=any: `sudo -v` (the broker's step) asks no password, although the sudo group's entry requires one.
-printf 'Defaults:%s verifypw=any\n%s ALL=(ALL) NOPASSWD:ALL\n' "$GUEST_USER" "$GUEST_USER" > "$sudoers_tmp"
+# secure_path: the aidevops CLI and the opencode shim live in the user's bin directories, so `sudo aidevops` finds them.
+guest_home="$(getent passwd "$GUEST_USER" | cut -d: -f6)"
+printf 'Defaults:%s verifypw=any\nDefaults:%s secure_path="%s/.local/bin:%s/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"\n%s ALL=(ALL) NOPASSWD:ALL\n' \
+  "$GUEST_USER" "$GUEST_USER" "$guest_home" "$guest_home" "$GUEST_USER" > "$sudoers_tmp"
 visudo -cqf "$sudoers_tmp"
 install -m 0440 "$sudoers_tmp" /etc/sudoers.d/90-aidevops-vm
 rm -f "$sudoers_tmp"
