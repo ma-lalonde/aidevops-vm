@@ -156,6 +156,20 @@ ensure_labels() {
     || echo "WARNING: labels on $1 not confirmed (rate limit or access); the next run tries again" >&2
 }
 
+# ensure_qlty <clone>: the daily quality sweep runs Qlty only where .qlty/qlty.toml exists. The config stays local to
+# the clone (listed in .git/info/exclude, never committed); a repo that commits its own keeps it.
+QLTY_CLI="$HOME/.aidevops/agents/scripts/qlty-cli.sh"
+qlty_ready=0
+if [ -n "$REPOS" ] && bash "$QLTY_CLI" install >/dev/null; then qlty_ready=1; else
+  echo "WARNING: Qlty CLI not installed; the next run tries again" >&2; fi
+ensure_qlty() {
+  [ "$qlty_ready" = 1 ] || return 0
+  [ -f "$1/.qlty/qlty.toml" ] && return 0
+  grep -qxF '.qlty/' "$1/.git/info/exclude" 2>/dev/null || printf '%s\n' '.qlty/' >> "$1/.git/info/exclude"
+  (cd "$1" && bash "$QLTY_CLI" init >/dev/null) \
+    || echo "WARNING: qlty init failed in $1; the next run tries again" >&2
+}
+
 for entry in $REPOS; do
   IFS=: read -r slug flag base <<< "$entry"
   if [ "$flag" != pulse ]; then base="$flag" flag=""; fi
@@ -183,6 +197,7 @@ for entry in $REPOS; do
   fi
   set_repo_fields "$slug" "${base:-}" "$role"
   ensure_labels "$slug"
+  ensure_qlty "$path"
 done
 
 # The pulse skips a brief it judged untrusted for 15 minutes; dropping those records lets the next pulse judge every

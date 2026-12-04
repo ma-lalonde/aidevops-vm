@@ -52,6 +52,9 @@ not admin.
   `~/.config/opencode/opencode.json`), so a worker reads a sibling repository or the instructions repository without
   pausing its issue for a permission request. aidevops' write fence still keeps the edit tools and mutating git
   commands inside the worker's own worktree and temp directory; a plain shell write under `~/Git` is not fenced.
+- Qlty: aidevops' `qlty-cli.sh install` puts the CLI in `~/.qlty/bin`, and each clone of `REPOS` gets a local
+  `.qlty/qlty.toml` from `qlty-cli.sh init`, listed in the clone's `.git/info/exclude` and never committed, so the daily
+  quality sweep runs Qlty with no account. A repo that commits its own `.qlty/qlty.toml` keeps it.
 - `~/.config/git/ignore` lists aidevops' runtime state (`.agents/loop-state/`, `.agents/tmp/`, `.agents/memory/`,
   `.agents/.full-loop-cleanup-deferred`), so `git add -A` in a worktree never stages it.
 
